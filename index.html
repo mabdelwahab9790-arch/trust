@@ -84,6 +84,20 @@ button,input{font:inherit}
 .tr .n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef1f5;color:#4a5263;font-size:12px}
 .tr .n.p{background:#e6eef7;color:#0b4f8a}.tr .n.l{background:#fbeaeb;color:#c1121f}
 .tr.pd{color:#5d6372}
+.lg{display:flex;gap:12px;flex-wrap:wrap;margin:0 18px 10px;font-size:12px;color:#4a5263}.lg span{display:flex;align-items:center;gap:6px}.lg i{width:10px;height:10px;border-radius:50%}
+.chs{display:flex;flex-direction:column;gap:10px;padding:0 14px 28px}
+.ch{position:relative;overflow:hidden;border-radius:26px;background:#fff;border:1.5px solid #e3e8ef;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ch>*{position:relative}.ch .cf{position:absolute;inset-block:0;inset-inline-start:0;background:rgba(11,79,138,.10)}
+.ch.s-paid{background:#e6eef7;border-color:#c9dbef}.ch.s-late{background:#fbeaeb;border-color:#f3b9be;box-shadow:0 6px 18px rgba(193,18,31,.12)}.ch.s-next{border-color:#3fa0ff;box-shadow:0 6px 18px rgba(63,160,255,.18)}
+.cr{display:flex;align-items:center;gap:12px}
+.cb{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eef1f5;color:#4a5263;font-family:"Noto Kufi Arabic",sans-serif;font-weight:700;font-size:14px}
+.s-paid .cb{background:#0b4f8a;color:#fff}.s-late .cb{background:#c1121f;color:#fff}.s-next .cb{background:#3fa0ff;color:#fff}
+.cm{flex:1;display:flex;flex-direction:column;min-width:0}.cm b{font-size:17px;white-space:nowrap}.cm span{font-size:12px;color:#5d6372}
+.s-paid .cm b{color:#0b4f8a}.s-late .cm b{color:#a50f1b}
+.cs{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.cs span{font-size:12px;color:#5d6372;white-space:nowrap}
+.cs .cl{font-weight:600;padding:3px 10px;border-radius:99px;background:#eef1f5;color:#4a5263}
+.s-paid .cl{background:#0b4f8a;color:#fff}.s-late .cl{background:#c1121f;color:#fff}.s-next .cl{background:#e3f1ff;color:#0b4f8a}
+.cn{margin-inline-start:50px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.75);font-size:13px;color:#4a5263}
 .nt2{grid-column:1/-1;margin-top:2px;padding:6px 10px;border-radius:8px;background:#f3f6fa;font-size:13px;color:#4a5263}
 .tr.h{background:#eef1f5;font-size:12px;color:#4a5263;border-top:0}.tr.h .r{text-align:end}
 .tr.late{background:#fff6f7}
@@ -205,15 +219,13 @@ function contract(){
    ${+k.down?`<span style="font-size:13px;color:#c9d8ea">المدفوع شامل المقدم ${money(k.down)}</span>`:''}</div>
   ${fl?`<div class="card" style="background:#fbeaeb;border:1.5px solid #f3c4c8"><b style="color:#a50f1b">${s.late.length>1?`${N(s.late.length)} أقساط متأخرة`:`القسط ${N(fl.n)} متأخر ${N(days(fl.due,t))} يوم`}</b><div>المطلوب ${money(s.lateAmt)}${s.late.length===1?` · كان مستحق ${fmtD(fl.due)}`:''}</div></div>`:s.done?`<div class="card" style="background:#e6eef7;color:#0b4f8a"><b>العقد ده خلص — شكرًا لالتزامك</b></div>`:''}
   <h2 class="sec">جدول الأقساط</h2>
-  <div class="tbl"><div class="tr h"><span>#</span><span>الاستحقاق</span><span>الدفع</span><span class="r">المستحق</span><span class="r">المدفوع</span></div>
-   ${(k.installments||[]).map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004;
-     return `<div class="tr ${late?'late':paid?'pd':''}"><span class="n ${late?'l':paid?'p':''}">${N(i.n)}</span>
-      <span>${sd(i.due)}${late?`<small class="red">متأخر ${N(days(i.due,t))} يوم</small>`:''}</span>
-      <span>${i.paid_date&&+i.paid>0?sd(i.paid_date):'<span class="mut">—</span>'}</span>
-      <b class="r num">${N(i.amount)}</b>
-      <span class="r">${+i.paid?`<b class="num" style="color:#0b4f8a">${N(i.paid)}</b>`:'<span class="mut">—</span>'}${+i.paid&&!paid?`<small>فاضل ${N(r)}</small>`:''}</span>
-      ${i.note?`<div class="nt2">ملاحظة: ${esc(i.note)}</div>`:''}</div>`}).join('')}</div>
-  <p class="mut" style="margin:-16px 20px 28px;font-size:12px">المبالغ بالجنيه المصري.</p>`;
+  <div class="lg"><span><i style="background:#0b4f8a"></i>مدفوع</span><span><i style="background:#c1121f"></i>متأخر</span><span><i style="background:#3fa0ff"></i>القسط الجاي</span><span><i style="background:#c4cfdc"></i>لسه</span></div>
+  <div class="chs">${(()=>{const ins=k.installments||[],nx=ins.find(x=>rem(x)>0.004&&x.due>=t);return ins.map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004,st=paid?'paid':late?'late':i===nx?'next':'later',part=!paid&&+i.paid>0,pct=part?Math.round(i.paid/i.amount*100):0;
+    return `<div class="ch s-${st}">${pct?`<i class="cf" style="width:${pct}%"></i>`:''}<div class="cr">
+      <span class="cb">${N(i.n)}</span>
+      <div class="cm"><b>${money(i.amount)}</b><span>مستحق ${fmtD(i.due)}</span></div>
+      <div class="cs"><span class="cl">${paid?'مدفوع ✓':late?`متأخر ${N(days(i.due,t))} يوم`:st==='next'?'القسط الجاي':'لسه'}</span><span>${paid&&i.paid_date?'اتدفع '+fmtD(i.paid_date):part?`دفع ${N(i.paid)} · فاضل ${N(r)}`:''}</span></div></div>
+      ${i.note?`<div class="cn">ملاحظة: ${esc(i.note)}</div>`:''}</div>`}).join('')})()}</div>`;
 }
 
 function render(){if(!D)return loginView();if(view==='k')contract();else home();if(!render.s){render.s=1;subscribePush(false)}}
