@@ -214,7 +214,7 @@ function contract(){
   const fl=s.late[0];
   app.innerHTML=`<div class="hero" style="display:flex;flex-direction:column;gap:14px">
    <div class="top"><button class="ghost" data-a="back">→ رجوع</button></div>
-   <div style="position:relative;display:flex;align-items:center;gap:14px">${DOC(st,true)}<div><h1 style="margin:0;font-size:26px;line-height:1.2">${esc(k.item||'عقد')}</h1><span style="color:#c9d8ea">عقد <bdi dir="ltr">${esc(k.no)}</bdi> · ${N(s.n)} قسط شهري</span></div></div>
+   <div style="position:relative;display:flex;align-items:center;gap:14px">${DOC(st,true)}<div><h1 style="margin:0;font-size:26px;line-height:1.2">${esc(k.item||'عقد')}</h1><span style="color:#c9d8ea">عقد <bdi dir="ltr">${esc(k.no)}</bdi> · ${N(s.n)} قسط شهري</span>${k.purchase_date?`<span style="display:block;color:#c9d8ea;font-size:14px">تاريخ الشراء ${fmtD(k.purchase_date)}</span>`:''}</div></div>
    <div class="sum"><div><span>الإجمالي</span><b>${N(s.tot)}</b></div><div><span>دفعت</span><b>${N(s.paid)}</b></div><div><span>المتبقي</span><b>${N(s.rem)}</b></div></div>
    ${+k.down?`<span style="font-size:13px;color:#c9d8ea">المدفوع شامل المقدم ${money(k.down)}</span>`:''}</div>
   ${fl?`<div class="card" style="background:#fbeaeb;border:1.5px solid #f3c4c8"><b style="color:#a50f1b">${s.late.length>1?`${N(s.late.length)} أقساط متأخرة`:`القسط ${N(fl.n)} متأخر ${N(days(fl.due,t))} يوم`}</b><div>المطلوب ${money(s.lateAmt)}${s.late.length===1?` · كان مستحق ${fmtD(fl.due)}`:''}</div></div>`:s.done?`<div class="card" style="background:#e6eef7;color:#0b4f8a"><b>العقد ده خلص — شكرًا لالتزامك</b></div>`:''}
