@@ -78,8 +78,14 @@ button,input{font:inherit}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
 .sum span{display:block;font-size:13px;color:#c9d8ea}.sum b{font-size:17px;white-space:nowrap}
 .tbl{margin:0 16px 28px;border-radius:18px;background:#fff;overflow:hidden}
-.tr{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid #eef1f5}
-.tr.h{background:#eef1f5;font-size:12px;color:#4a5263;border-top:0}
+.tr{display:grid;grid-template-columns:26px minmax(0,1.15fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.9fr);gap:6px;align-items:center;padding:12px 12px;border-top:1px solid #eef1f5;font-size:14px}
+.tr>span,.tr>b{display:flex;flex-direction:column}.tr small{font-size:11px;color:#5d6372;white-space:nowrap}.tr small.red{color:#c1121f}
+.tr .r{text-align:end;align-items:flex-end}
+.tr .n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef1f5;color:#4a5263;font-size:12px}
+.tr .n.p{background:#e6eef7;color:#0b4f8a}.tr .n.l{background:#fbeaeb;color:#c1121f}
+.tr.pd{color:#5d6372}
+.nt2{grid-column:1/-1;margin-top:2px;padding:6px 10px;border-radius:8px;background:#f3f6fa;font-size:13px;color:#4a5263}
+.tr.h{background:#eef1f5;font-size:12px;color:#4a5263;border-top:0}.tr.h .r{text-align:end}
 .tr.late{background:#fff6f7}
 .push{display:flex;gap:12px;align-items:center;margin:16px 16px 0;padding:16px;border-radius:18px;background:#e6eef7;color:#0b2f57}
 .push button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#0b4f8a;color:#fff;font-weight:600;cursor:pointer}
@@ -99,6 +105,7 @@ const money=n=>N(Math.round(n*100)/100)+' ج.م';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const sd=s=>s?parse(s).toLocaleDateString('ar-EG',{day:'numeric',month:'numeric',year:'2-digit'}):'';
 const fmtD=s=>s?parse(s).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}):'';
 const days=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const rem=i=>Math.max(0,+i.amount-(+i.paid||0));
@@ -198,12 +205,15 @@ function contract(){
    ${+k.down?`<span style="font-size:13px;color:#c9d8ea">المدفوع شامل المقدم ${money(k.down)}</span>`:''}</div>
   ${fl?`<div class="card" style="background:#fbeaeb;border:1.5px solid #f3c4c8"><b style="color:#a50f1b">${s.late.length>1?`${N(s.late.length)} أقساط متأخرة`:`القسط ${N(fl.n)} متأخر ${N(days(fl.due,t))} يوم`}</b><div>المطلوب ${money(s.lateAmt)}${s.late.length===1?` · كان مستحق ${fmtD(fl.due)}`:''}</div></div>`:s.done?`<div class="card" style="background:#e6eef7;color:#0b4f8a"><b>العقد ده خلص — شكرًا لالتزامك</b></div>`:''}
   <h2 class="sec">جدول الأقساط</h2>
-  <div class="tbl"><div class="tr h"><span>#</span><span>الاستحقاق / الدفع</span><span>القسط</span><span>الحالة</span></div>
-   ${(k.installments||[]).map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004,part=!paid&&+i.paid>0;
-     return `<div class="tr ${late?'late':''}"><span class="mut" style="font-size:14px">${N(i.n)}</span>
-      <div style="display:flex;flex-direction:column"><span style="font-size:14px">${fmtD(i.due)}</span><span class="mut" style="font-size:12px">${i.paid_date&&+i.paid>0?'اتدفع '+fmtD(i.paid_date):late?'لسه ما اتدفعش':'—'}</span></div>
-      <div style="display:flex;flex-direction:column"><b style="font-size:14px" class="num">${money(i.amount)}</b>${part?`<span class="mut num" style="font-size:12px">فاضل ${money(r)}</span>`:''}</div>
-      <span class="chip" style="font-size:12px;background:${paid?'#e6eef7':late?'#fbeaeb':'#eef1f5'};color:${paid?'#0b4f8a':late?'#a50f1b':'#4a5263'}">${paid?'مدفوع':late?'متأخر':part?'جزء':'لسه'}</span></div>`}).join('')}</div>`;
+  <div class="tbl"><div class="tr h"><span>#</span><span>الاستحقاق</span><span>الدفع</span><span class="r">المستحق</span><span class="r">المدفوع</span></div>
+   ${(k.installments||[]).map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004;
+     return `<div class="tr ${late?'late':paid?'pd':''}"><span class="n ${late?'l':paid?'p':''}">${N(i.n)}</span>
+      <span>${sd(i.due)}${late?`<small class="red">متأخر ${N(days(i.due,t))} يوم</small>`:''}</span>
+      <span>${i.paid_date&&+i.paid>0?sd(i.paid_date):'<span class="mut">—</span>'}</span>
+      <b class="r num">${N(i.amount)}</b>
+      <span class="r">${+i.paid?`<b class="num" style="color:#0b4f8a">${N(i.paid)}</b>`:'<span class="mut">—</span>'}${+i.paid&&!paid?`<small>فاضل ${N(r)}</small>`:''}</span>
+      ${i.note?`<div class="nt2">ملاحظة: ${esc(i.note)}</div>`:''}</div>`}).join('')}</div>
+  <p class="mut" style="margin:-16px 20px 28px;font-size:12px">المبالغ بالجنيه المصري.</p>`;
 }
 
 function render(){if(!D)return loginView();if(view==='k')contract();else home();if(!render.s){render.s=1;subscribePush(false)}}
