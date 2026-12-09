@@ -215,7 +215,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&cred){const r=await fetchData(cred);if(r.ok)render()}});
 
 (async()=>{const c=store.get();if(c){const r=await fetchData(c);if(r.ok){cred=c;return render()}return loginView(r.msg,c.ph)}loginView()})();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',async e=>{if(e.data==='refresh'&&cred){const r=await fetchData(cred);if(r.ok)render()}})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('message',async e=>{if(e.data==='refresh'&&cred){const r=await fetchData(cred);if(r.ok)render()}})}
 }
 </script>
 </body>
