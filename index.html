@@ -122,8 +122,8 @@ const money=n=>N(Math.round(n*100)/100)+' ج.م';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
-const sd=s=>s?parse(s).toLocaleDateString('ar-EG',{day:'numeric',month:'numeric',year:'2-digit'}):'';
-const fmtD=s=>s?parse(s).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}):'';
+const sd=s=>{if(!s)return '';const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+const fmtD=s=>{if(!s)return '';const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
 const days=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const rem=i=>Math.max(0,+i.amount-(+i.paid||0));
 const store={get(){try{return JSON.parse(localStorage.getItem('kayan-login')||'null')}catch(e){return null}},set(v){try{v?localStorage.setItem('kayan-login',JSON.stringify(v)):localStorage.removeItem('kayan-login')}catch(e){}}};
@@ -175,7 +175,7 @@ function pushCard(){
   return '';
 }
 function notesList(){const ns=(D.notifications||[]).slice(0,5);if(!ns.length)return '';
-  return `<h2 class="sec">آخر الإشعارات</h2><div class="card" style="margin-top:0;padding:4px 18px">${ns.map(n=>`<div class="nt"><i></i><div><b style="font-size:15px">${esc(n.title)}</b><div style="font-size:14px">${esc(n.body)}</div><span class="mut" style="font-size:12px">${new Date(n.at).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}</span></div></div>`).join('')}</div>`}
+  return `<h2 class="sec">آخر الإشعارات</h2><div class="card" style="margin-top:0;padding:4px 18px">${ns.map(n=>`<div class="nt"><i></i><div><b style="font-size:15px">${esc(n.title)}</b><div style="font-size:14px">${esc(n.body)}</div><span class="mut" style="font-size:12px">${(d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear())(new Date(n.at))}</span></div></div>`).join('')}</div>`}
 
 function home(){
   const ks=D.contracts||[],all=ks.map(stats);const t=today();
