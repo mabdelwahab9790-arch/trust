@@ -65,6 +65,7 @@ button,input{font:inherit}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .g3 span{display:block;font-size:13px;color:#5d6372}.g3 b{font-size:17px;white-space:nowrap}
 .kc{display:flex;gap:14px;align-items:center;width:100%;padding:16px;border-radius:18px;background:#fff;border:1.5px solid #dfe3ea;color:#10131a;text-align:start;cursor:pointer}
+.dsec{margin:20px 16px 0}.dsec>summary{cursor:pointer;padding:12px 4px;font-weight:700;font-size:17px;color:#0b4f8a;min-height:44px}
 .kc.late{border-color:#f3c4c8}
 .kpic{position:relative;flex:none}.kpic img{display:block;object-fit:cover;border-radius:12px;background:#f3f6fa;border:1px solid #dfe3ea}
 .kpic i{position:absolute;bottom:-4px;inset-inline-end:-4px;width:18px;height:18px;border-radius:50%;border:3px solid #fff}
@@ -138,6 +139,7 @@ function stats(k){const t=today(),ins=k.installments||[];const tot=+k.down+ins.r
   const late=ins.filter(i=>rem(i)>0.004&&i.due<t),next=ins.find(i=>rem(i)>0.004&&i.due>=t);
   return{tot,paid,rem:tot-paid,late,lateAmt:late.reduce((s,i)=>s+rem(i),0),next,paidN:ins.filter(i=>rem(i)<=0.004).length,n:ins.length,done:ins.length>0&&ins.every(i=>rem(i)<=0.004)}}
 
+let doneOpen=false;document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('[data-dsec]'))doneOpen=e.target.open},true);
 function loginView(msg,phone){
   app.innerHTML=`<div class="login">${BG_LOGIN}<div class="t"><h1 class="lat">Trust</h1><p>تابع أقساطك ومواعيدك من موبايلك</p></div>
   <form class="lform" id="lf"><label>رقم التليفون<input type="tel" name="ph" inputmode="tel" autocomplete="tel" required dir="ltr" value="${esc(phone||'')}"></label>
@@ -199,11 +201,11 @@ function home(){
   ${ks.length?`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:18px">حسابك</h2>
    <div class="g3"><div><span>إجمالي عقودك</span><b>${N(tot)}</b></div><div><span>دفعت</span><b style="color:#0b4f8a">${N(paid)}</b></div><div><span>المتبقي</span><b>${N(tot-paid)}</b></div></div>
    <div class="bar" role="img" aria-label="دفعت ${pct}%"><i style="width:${pct}%"></i></div><span class="mut" style="font-size:13px">دفعت ${N(pct)}٪ · المبالغ بالجنيه المصري</span></div>
-  <h2 class="sec">عقودك</h2><div style="margin:0 16px;display:flex;flex-direction:column;gap:12px">
-   ${ks.map((k,i)=>{const s=all[i],st=s.done?'done':s.late.length?'late':'';const p=s.tot?Math.round(s.paid/s.tot*100):0;return `<button class="kc ${st}" data-k="${i}">${PIC(k,st)}<div class="in">
+  ${(()=>{const card=(k,i)=>{const s=all[i],st=s.done?'done':s.late.length?'late':'';const p=s.tot?Math.round(s.paid/s.tot*100):0;return `<button class="kc ${st}" data-k="${i}">${PIC(k,st)}<div class="in">
      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(k.item||'عقد '+k.no)}</b>${s.done?'<span class="chip" style="background:#e6eef7;color:#0b4f8a">خلص</span>':s.late.length?'<span class="chip" style="background:#fbeaeb;color:#a50f1b">قسط متأخر</span>':'<span class="chip" style="background:#eef1f5;color:#4a5263">منتظم</span>'}</div>
      <span class="mut" style="font-size:14px">عقد <bdi dir="ltr">${esc(k.no)}</bdi> · ${N(s.paidN)} من ${N(s.n)} ${s.n>10||s.n<3?'قسط':'أقساط'} اتدفع</span>
-     <div class="bar" style="height:6px;margin-top:4px"><i style="width:${p}%"></i></div><span class="mut" style="font-size:13px">متبقي ${money(s.rem)}</span></div></button>`}).join('')}</div>`:''}
+     <div class="bar" style="height:6px;margin-top:4px"><i style="width:${p}%"></i></div><span class="mut" style="font-size:13px">متبقي ${money(s.rem)}</span></div></button>`};const A=ks.map((k,i)=>[k,i]).filter(([k,i])=>!all[i].done),D2=ks.map((k,i)=>[k,i]).filter(([k,i])=>all[i].done);
+   return `<h2 class="sec">عقودك</h2><div style="margin:0 16px;display:flex;flex-direction:column;gap:12px">${A.length?A.map(([k,i])=>card(k,i)).join(''):'<div class="card" style="margin:0">مفيش عقود شغالة دلوقتي.</div>'}</div>${D2.length?`<details class="dsec" data-dsec${doneOpen?' open':''}><summary>عقود خلصت (${N(D2.length)})</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">${D2.map(([k,i])=>card(k,i)).join('')}</div></details>`:''}`})()}`:''}
   ${notesList()}
   ${offers.length?`<div style="margin:24px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0;font-size:18px">عروض لك حصريًا</h2>${offers.length>1?'<span class="mut" style="font-size:13px">اسحب لتشوف العروض</span>':''}</div>
    <div class="car" id="car">${offers.map(o=>`<div class="sl"><img src="${esc(o.image_url)}" alt="${esc(o.title||'عرض')}" loading="lazy">${o.title?`<span>${esc(o.title)}</span>`:''}</div>`).join('')}</div>
