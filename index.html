@@ -261,7 +261,7 @@ function contract(){
   <div class="chs">${(()=>{const ins=k.installments||[],nx=ins.find(x=>rem(x)>0.004&&x.due>=t);return ins.map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004,st=paid?'paid':late?'late':i===nx?'next':'later',part=!paid&&+i.paid>0,pct=part?Math.round(i.paid/i.amount*100):0;
     return `<div class="ch s-${st}">${pct?`<i class="cf" style="width:${pct}%"></i>`:''}<div class="cr">
       <span class="cb">${N(i.n)}</span>
-      <div class="cm"><b>${money(i.amount)}</b><span>مستحق ${fmtD(i.due)}</span></div>
+      <div class="cm"><b>${money(i.planned??i.amount)}</b><span>مستحق ${fmtD(i.due)}</span>${!paid&&i.planned!=null&&Math.abs(i.planned-i.amount)>0.004?`<span>بعد الترحيل: ${money(i.amount)}</span>`:''}</div>
       <div class="cs"><span class="cl">${paid?'مدفوع ✓':late?`متأخر ${N(days(i.due,t))} يوم`:st==='next'?'القسط الجاي':'لسه'}</span><span>${paid&&i.paid_date?'اتدفع '+fmtD(i.paid_date):part?`دفع ${N(i.paid)} · فاضل ${N(r)}`:''}</span></div></div>
       ${i.note?`<div class="cn">ملاحظة: ${esc(i.note)}</div>`:''}</div>`}).join('')})()}</div>`;
 }
