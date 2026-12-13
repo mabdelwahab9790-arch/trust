@@ -167,24 +167,32 @@ function pushAsk(){try{if(localStorage.getItem('kayan-push-asked'))return}catch(
   o.innerHTML=`<div class="pbox"><div class="pic" aria-hidden="true">🔔</div><h2>فعّل الإشعارات</h2><p>علشان يوصلك تذكير قبل ميعاد كل قسط، وإشعار بكل دفعة بتدفعها وكل عقد جديد.</p><button class="pyes">فعّل الإشعارات</button><button class="pno">بعدين</button></div>`;
   document.body.appendChild(o);const done=()=>{o.remove();if(view==='home'&&D)render()};
   o.querySelector('.pno').onclick=done;
-  o.querySelector('.pyes').onclick=async ev=>{ev.target.disabled=true;ev.target.textContent='…';pushSub=await subscribePush(true);done()};
+  o.querySelector('.pyes').onclick=async ev=>{ev.target.disabled=true;ev.target.textContent='…';pushSub=await subscribePush(true,true);done()};
   o.querySelector('.pyes').focus()}
 const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
-async function subscribePush(ask){
+async function subscribePush(ask,fresh){
   if(!pushOK||!D||!D.vapid||!cred)return false;
   try{if(ask){const p=await Notification.requestPermission();if(p!=='granted')return false}else if(Notification.permission!=='granted')return false;
-    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),8000))]);let s=await reg.pushManager.getSubscription();
-    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(D.vapid)});
-    const j=s.toJSON();const {data}=await sb.rpc('customer_push_subscribe',{p_phone:cred.ph,p_pin:cred.pin,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
-    return !!(data&&data.ok)}catch(e){return false}}
+    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),8000))]);
+    const key=b64(D.vapid),mk=()=>reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const save=async s=>{const j=s.toJSON();const {data}=await sb.rpc('customer_push_subscribe',{p_phone:cred.ph,p_pin:cred.pin,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return data||{}};
+    let s=await reg.pushManager.getSubscription();
+    if(s&&fresh){try{await sb.rpc('customer_push_unsubscribe',{p_endpoint:s.endpoint})}catch(_){}await s.unsubscribe().catch(()=>{});s=null}
+    const had=!!s;
+    if(!s){try{s=await mk()}catch(e){const o=await reg.pushManager.getSubscription();if(o)await o.unsubscribe().catch(()=>{});s=await mk()}}
+    let r=await save(s);
+    /* the server dropped this endpoint earlier (it stopped working): get a brand-new one */
+    if(r.ok&&had&&r.existed===false){await s.unsubscribe().catch(()=>{});s=await mk();r=await save(s)}
+    return !!r.ok}catch(e){return false}}
+
 async function unsubscribePush(){try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await sb.rpc('customer_push_unsubscribe',{p_endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}}
 function pushCard(){
   if(isIOS&&!standalone)return `<div class="push"><span>علشان توصلك إشعارات بمواعيد الأقساط على الآيفون: من Safari دوس <b>مشاركة</b> ثم <b>إضافة إلى الشاشة الرئيسية</b>، وافتح التطبيق من الأيقونة.</span></div>`;
   if(!pushOK){const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|MiuiBrowser/i.test(navigator.userAgent);
     return `<div class="push"><span>${isIOS?'علشان توصلك الإشعارات على الآيفون لازم تحدّث الموبايل لـ iOS 16.4 أو أحدث، وتفتح التطبيق من الأيقونة.':inApp?'الإشعارات مش بتشتغل من هنا. افتح لينك التطبيق من <b>Chrome</b>، ومن القايمة اختار <b>إضافة إلى الشاشة الرئيسية</b>.':'المتصفح ده مش بيدعم الإشعارات. افتح لينك التطبيق من <b>Chrome</b> علشان توصلك تذكيرات الأقساط.'}</span></div>`}
-  if(Notification.permission==='denied')return `<div class="push"><span>الإشعارات مقفولة. علشان توصلك تذكيرات الأقساط، فعّلها للتطبيق من إعدادات الموبايل.</span></div>`;
+  if(Notification.permission==='denied')return `<div class="push"><span>الإشعارات مقفولة للتطبيق ده. علشان تفتحها: ${isIOS?'افتح <b>الإعدادات</b> ← <b>الإشعارات</b> ← اختار التطبيق وفعّل <b>السماح بالإشعارات</b>.':'دوس مطوّل على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الإشعارات</b> وفعّلها. ولو فاتحه من Chrome: دوس على علامة القفل جنب اللينك ← <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.'} وبعدها اقفل التطبيق وافتحه تاني.</span></div>`;
   if(Notification.permission==='granted'&&pushSub===false)return `<div class="push" id="pc"><span>الإشعارات مش متوصّلة على الموبايل ده. دوس فعّل علشان يوصلك تذكير بمواعيد الأقساط.</span><button data-a="push">فعّل</button></div>`;
   if(Notification.permission==='default')return `<div class="push" id="pc"><span>فعّل الإشعارات علشان يوصلك تذكير قبل ميعاد القسط، وإشعار بكل دفعة وكل عقد جديد.</span><button data-a="push">فعّل</button></div>`;
   return '';
@@ -254,10 +262,10 @@ function navSync(){const st={v:[view,curK]},k=JSON.stringify(st.v);if(navPop||k=
 addEventListener('popstate',e=>{if(!D)return;const v=e.state&&e.state.v;if(!v)return;navDepth=Math.max(0,navDepth-1);[view,curK]=v;navKey=JSON.stringify(v);navPop=true;try{render()}finally{navPop=false}scrollTo(0,0)});
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='out'){ping(true);render.s=0;pushSub=null;unsubscribePush();store.set(null);D=null;cred=null;loginView();return}
-  if(b.dataset.a==='push'){b.disabled=true;b.textContent='…';subscribePush(true).then(ok=>{pushSub=ok;const c=document.getElementById('pc');if(c)c.innerHTML=ok?'<span>تمام! الإشعارات اتفعّلت.</span>':'<span>ما اتفعّلتش الإشعارات. ممكن تفعّلها بعدين من إعدادات الموبايل.</span>'});return}
+  if(b.dataset.a==='push'){b.disabled=true;b.textContent='…';subscribePush(true,true).then(ok=>{pushSub=ok;const c=document.getElementById('pc');if(c)c.innerHTML=ok?'<span>تمام! الإشعارات اتفعّلت.</span>':'<span>ما اتفعّلتش الإشعارات. ممكن تفعّلها بعدين من إعدادات الموبايل.</span>'});return}
   if(b.dataset.a==='back'){if(navDepth>0){history.back();return}view='home';render();scrollTo(0,0);return}
   if(b.dataset.k!=null){curK=+b.dataset.k;view='k';render();scrollTo(0,0)}});
-document.addEventListener('visibilitychange',async()=>{if(document.hidden){ping(true);return}if(cred){ping();const r=await fetchData(cred);if(r.ok)render()}});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden){ping(true);return}if(cred){ping();const r=await fetchData(cred);if(r.ok)render();if(pushOK&&Notification.permission==='granted')subscribePush(false).then(ok=>{if(pushSub!==ok){pushSub=ok;if(view==='home'&&D)render()}})}});
 let pingOff=false;function ping(away){const c=cred;if(!c||pingOff)return;sb.rpc('customer_ping',{p_phone:c.ph,p_pin:c.pin,p_away:!!away}).then(({data})=>{if(data&&data.error)pingOff=true}).catch(()=>{})}
 setInterval(()=>{if(!document.hidden)ping()},60000);addEventListener('pagehide',()=>ping(true));
 
