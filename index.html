@@ -194,7 +194,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(D&&vie
 addEventListener('appinstalled',()=>{installed=true;instEv=null;if(D&&view==='home')render()});
 function installCard(){if(standalone||installed||isIOS)return '';
   if(instEv)return `<div class="push"><span>ثبّت التطبيق على موبايلك علشان تفتحه من أيقونة زي أي تطبيق، وتوصلك الإشعارات.</span><button data-a="install">ثبّت</button></div>`;
-  if(/android/i.test(navigator.userAgent))return `<div class="push"><span>علشان تثبّت التطبيق: دوس على النقط التلاتة <b>⋮</b> فوق في Chrome، واختار <b>إضافة إلى الشاشة الرئيسية</b> وبعدين <b>تثبيت</b>. لو لقيت <b>فتح التطبيق</b> يبقى هو متثبّت عندك خلاص.</span></div>`;
+  if(/android/i.test(navigator.userAgent))return `<div class="push"><span>علشان تثبّت التطبيق: دوس على النقط التلاتة <b>⋮</b> فوق في Chrome، وانزل لتحت واختار <b>تثبيت وإنشاء اختصار</b> أو <b>إضافة إلى الشاشة الرئيسية</b>، وبعدين <b>تثبيت</b>. لو لقيت <b>فتح التطبيق</b> يبقى هو متثبّت عندك خلاص.</span></div>`;
   return ''}
 function pushCard(){
   if(isIOS&&!standalone)return `<div class="push"><span>علشان توصلك إشعارات بمواعيد الأقساط على الآيفون: من Safari دوس <b>مشاركة</b> ثم <b>إضافة إلى الشاشة الرئيسية</b>، وافتح التطبيق من الأيقونة.</span></div>`;
