@@ -201,13 +201,15 @@ function pushCard(){
 function notesList(){const ns=(D.notifications||[]).slice(0,5);if(!ns.length)return '';
   return `<h2 class="sec">آخر الإشعارات</h2><div class="card" style="margin-top:0;padding:4px 18px">${ns.map(n=>`<div class="nt"><i></i><div><b style="font-size:15px">${esc(n.title)}</b><div style="font-size:14px">${esc(n.body)}</div><span class="mut" style="font-size:12px">${(d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear())(new Date(n.at))}</span></div></div>`).join('')}</div>`}
 
+function firstName(n){const w=String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/).filter(Boolean);if(!w.length)return '';
+  if(w.length>1&&(/^(عبد|عبد|ابو|أبو|ام|أم|بو|ابن)$/.test(w[0])||/^(الدين|الله|الإسلام|الاسلام|الحق)$/.test(w[1])))return w[0]+' '+w[1];return w[0]}
 function home(){
   const ks=D.contracts||[],all=ks.map(stats);const t=today();
   const tot=all.reduce((s,x)=>s+x.tot,0),paid=all.reduce((s,x)=>s+x.paid,0),pct=tot?Math.round(paid/tot*100):0;
   const lateAmt=all.reduce((s,x)=>s+x.lateAmt,0),lateN=all.reduce((s,x)=>s+x.late.length,0);
   const firstLate=all.flatMap(x=>x.late).sort((a,b)=>a.due<b.due?-1:1)[0];
   const nx=all.map((x,i)=>x.next&&{i:x.next,k:ks[i]}).filter(Boolean).sort((a,b)=>a.i.due<b.i.due?-1:1)[0];
-  const first=String(D.customer.name||'').replace(/\(.*?\)/g,'').trim().split(/\s+/)[0];
+  const first=firstName(D.customer.name);
   const offers=D.offers||[];
   app.innerHTML=`<div class="hero" style="padding-bottom:92px">${BG_HOME}
    <div class="top"><span class="brand lat">Trust</span><button class="ghost" data-a="out">خروج</button></div>
