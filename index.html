@@ -189,6 +189,13 @@ async function subscribePush(ask,fresh){
     return !!r.ok}catch(e){return false}}
 
 async function unsubscribePush(){try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await sb.rpc('customer_push_unsubscribe',{p_endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}}
+let instEv=null,installed=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(D&&view==='home')render()});
+addEventListener('appinstalled',()=>{installed=true;instEv=null;if(D&&view==='home')render()});
+function installCard(){if(standalone||installed||isIOS)return '';
+  if(instEv)return `<div class="push"><span>ثبّت التطبيق على موبايلك علشان تفتحه من أيقونة زي أي تطبيق، وتوصلك الإشعارات.</span><button data-a="install">ثبّت</button></div>`;
+  if(/android/i.test(navigator.userAgent))return `<div class="push"><span>علشان تثبّت التطبيق: دوس على النقط التلاتة <b>⋮</b> فوق في Chrome، واختار <b>إضافة إلى الشاشة الرئيسية</b> وبعدين <b>تثبيت</b>. لو لقيت <b>فتح التطبيق</b> يبقى هو متثبّت عندك خلاص.</span></div>`;
+  return ''}
 function pushCard(){
   if(isIOS&&!standalone)return `<div class="push"><span>علشان توصلك إشعارات بمواعيد الأقساط على الآيفون: من Safari دوس <b>مشاركة</b> ثم <b>إضافة إلى الشاشة الرئيسية</b>، وافتح التطبيق من الأيقونة.</span></div>`;
   if(!pushOK){const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|MiuiBrowser/i.test(navigator.userAgent);
@@ -221,7 +228,7 @@ function home(){
      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap"><b class="big">${money(rem(nx.i))}</b><span class="num">${fmtD(nx.i.due)}</span></div>
      <span class="mut" style="font-size:14px">عقد <bdi dir="ltr">${esc(nx.k.no)}</bdi>${nx.k.item?` · ${esc(nx.k.item)}`:''} · ${days(t,nx.i.due)===0?'النهارده':`فاضل ${N(days(t,nx.i.due))} يوم`}</span></div>`:`<span class="mut">${ks.length?'مفيش أقساط جاية.':'مفيش عقود لسه.'}</span>`}
   </div>
-  ${pushCard()}
+  ${installCard()}${pushCard()}
   ${ks.length?`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:18px">حسابك</h2>
    <div class="g3"><div><span>إجمالي عقودك</span><b>${N(tot)}</b></div><div><span>دفعت</span><b style="color:#0b4f8a">${N(paid)}</b></div><div><span>المتبقي</span><b>${N(tot-paid)}</b></div></div>
    <div class="bar" role="img" aria-label="دفعت ${pct}%"><i style="width:${pct}%"></i></div><span class="mut" style="font-size:13px">دفعت ${N(pct)}٪ · المبالغ بالجنيه المصري</span></div>
@@ -265,6 +272,7 @@ function navSync(){const st={v:[view,curK]},k=JSON.stringify(st.v);if(navPop||k=
 addEventListener('popstate',e=>{if(!D)return;const v=e.state&&e.state.v;if(!v)return;navDepth=Math.max(0,navDepth-1);[view,curK]=v;navKey=JSON.stringify(v);navPop=true;try{render()}finally{navPop=false}scrollTo(0,0)});
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='out'){ping(true);render.s=0;pushSub=null;unsubscribePush();store.set(null);D=null;cred=null;loginView();return}
+  if(b.dataset.a==='install'){if(instEv){const e=instEv;instEv=null;e.prompt();e.userChoice.then(c=>{if(c.outcome==='accepted')installed=true;render()}).catch(()=>render())}return}
   if(b.dataset.a==='push'){b.disabled=true;b.textContent='…';subscribePush(true,true).then(ok=>{pushSub=ok;const c=document.getElementById('pc');if(c)c.innerHTML=ok?'<span>تمام! الإشعارات اتفعّلت.</span>':'<span>ما اتفعّلتش الإشعارات. ممكن تفعّلها بعدين من إعدادات الموبايل.</span>'});return}
   if(b.dataset.a==='back'){if(navDepth>0){history.back();return}view='home';render();scrollTo(0,0);return}
   if(b.dataset.k!=null){curK=+b.dataset.k;view='k';render();scrollTo(0,0)}});
