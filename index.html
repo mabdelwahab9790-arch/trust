@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&text=%D9%A0%D9%A1%D9%A2%D9%A3%D9%A4%D9%A5%D9%A6%D9%A7%D9%A8%D9%A9%D9%AB%D9%AC%D9%AA&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Kufi+Arabic:wght@600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&text=%D9%A0%D9%A1%D9%A2%D9%A3%D9%A4%D9%A5%D9%A6%D9%A7%D9%A8%D9%A9%D9%AB%D9%AC%D9%AA&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Kufi+Arabic:wght@600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:#f3f6fa}
@@ -118,13 +118,21 @@ button,input{font:inherit}
 .nt i{flex:none;width:10px;height:10px;margin-top:8px;border-radius:10px;background:#3fa0ff}
 </style>
 
+<script>
+if(typeof globalThis==='undefined')window.globalThis=window;
+(function(){var shown=false;function fail(msg){if(shown)return;var a=document.getElementById('app');if(!a)return;shown=true;
+a.innerHTML='<div style="padding:60px 24px;text-align:center;line-height:1.8;color:#10131a"><h2 style="margin:0 0 8px">التطبيق ما فتحش</h2><p style="margin:0 0 18px;color:#4a5263">دوس على الزرار علشان نحمّله من جديد. لو المشكلة فضلت، ابعت صورة الشاشة دي.</p><button id="rl" style="font:inherit;font-weight:700;min-height:50px;padding:0 24px;border:0;border-radius:14px;background:#0b4f8a;color:#fff">حمّل التطبيق من جديد</button><p dir="ltr" style="margin:18px 0 0;font-size:12px;color:#8a93a5;word-break:break-all">'+String(msg||'').replace(/[<>&]/g,'')+' | '+navigator.userAgent.replace(/[<>&]/g,'')+'</p></div>';
+document.getElementById('rl').onclick=function(){var done=function(){location.reload()};try{var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(done,done)}catch(e){done()}}}
+window.__appFail=fail;window.addEventListener('error',function(e){if(!window.__appOK)fail(e&&e.message)});
+setTimeout(function(){if(!window.__appOK)fail('timeout')},12000)})();
+</script>
 <script src="supabase.js"></script>
 <script>
 {
 const SB_URL='https://zylvwebforjpiuroyyeg.supabase.co',SB_KEY='sb_publishable_-FHRJ3tQpFE5xHJFHBplNg_S_unHhVN';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
 const app=document.getElementById('app');
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>Number(n).toLocaleString('ar-EG',{maximumFractionDigits:2});
 const money=n=>N(Math.round(n*100)/100)+' ج.م';
 const pad=n=>String(n).padStart(2,'0');
@@ -225,7 +233,7 @@ function home(){
   const ks=D.contracts||[],all=ks.map(stats);const t=today();
   const tot=all.reduce((s,x)=>s+x.tot,0),paid=all.reduce((s,x)=>s+x.paid,0),pct=tot?Math.round(paid/tot*100):0;
   const lateAmt=all.reduce((s,x)=>s+x.lateAmt,0),lateN=all.reduce((s,x)=>s+x.late.length,0);
-  const firstLate=all.flatMap(x=>x.late).sort((a,b)=>a.due<b.due?-1:1)[0];
+  const firstLate=[].concat(...all.map(x=>x.late)).sort((a,b)=>a.due<b.due?-1:1)[0];
   const nx=all.map((x,i)=>x.next&&{i:x.next,k:ks[i]}).filter(Boolean).sort((a,b)=>a.i.due<b.i.due?-1:1)[0];
   const first=firstName(D.customer.name);
   const offers=D.offers||[];
@@ -272,7 +280,7 @@ function contract(){
   <div class="chs">${(()=>{const ins=k.installments||[],nx=ins.find(x=>rem(x)>0.004&&x.due>=t);return ins.map(i=>{const r=rem(i),late=r>0.004&&i.due<t,paid=r<=0.004,st=paid?'paid':late?'late':i===nx?'next':'later',part=!paid&&+i.paid>0,pct=part?Math.round(i.paid/i.amount*100):0;
     return `<div class="ch s-${st}">${pct?`<i class="cf" style="width:${pct}%"></i>`:''}<div class="cr">
       <span class="cb">${N(i.n)}</span>
-      <div class="cm"><b>${money(paid?(i.planned??i.amount):i.amount)}</b><span>مستحق ${fmtD(i.due)}</span></div>
+      <div class="cm"><b>${money(paid?(i.planned!=null?i.planned:i.amount):i.amount)}</b><span>مستحق ${fmtD(i.due)}</span></div>
       <div class="cs"><span class="cl">${paid?'مدفوع ✓':late?`متأخر ${N(days(i.due,t))} يوم`:st==='next'?'القسط الجاي':'لسه'}</span><span>${paid&&i.paid_date?'اتدفع '+fmtD(i.paid_date):part?`دفع ${N(i.paid)} · فاضل ${N(r)}`:''}</span></div></div>
       ${i.note?`<div class="cn">ملاحظة: ${esc(i.note)}</div>`:''}</div>`}).join('')})()}</div>`;
 }
@@ -292,6 +300,7 @@ let pingOff=false;function ping(away){const c=cred;if(!c||pingOff)return;sb.rpc(
 setInterval(()=>{if(!document.hidden)ping()},60000);addEventListener('pagehide',()=>ping(true));
 
 (async()=>{const c=store.get();if(c){const r=await fetchData(c);if(r.ok){cred=c;ping();return render()}return loginView(r.msg,c.ph)}loginView()})();
+window.__appOK=true;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('message',async e=>{if(e.data==='refresh'&&cred){const r=await fetchData(cred);if(r.ok)render()}})}
 }
 </script>
